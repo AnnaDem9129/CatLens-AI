@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🐱 CatLens AI • Распознавание пород кошек</title>
+    
+    <!-- Шрифты Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Декоративные фоновые элементы */
+        .bg-decoration {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .bg-decoration span {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(233, 69, 96, 0.15) 0%, transparent 70%);
+        }
+
+        .bg-decoration span:nth-child(1) {
+            width: 400px;
+            height: 400px;
+            top: -100px;
+            right: -100px;
+        }
+
+        .bg-decoration span:nth-child(2) {
+            width: 300px;
+            height: 300px;
+            bottom: -50px;
+            left: -50px;
+            background: radial-gradient(circle, rgba(106, 17, 203, 0.15) 0%, transparent 70%);
+        }
+
+        .bg-decoration span:nth-child(3) {
+            width: 200px;
+            height: 200px;
+            top: 50%;
+            left: 10%;
+            background: radial-gradient(circle, rgba(255, 140, 0, 0.08) 0%, transparent 70%);
+        }
+
+        /* Основной контейнер */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 40px;
+            padding: 40px;
+            max-width: 750px;
+            width: 100%;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            position: relative;
+            z-index: 10;
+            transition: transform 0.3s ease;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-5px);
+        }
+
+        /* Заголовок */
+        .header {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .logo-icon {
+            font-size: 42px;
+            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3));
+        }
+
+        h1 {
+            font-size: 32px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #e94560, #ff8c00, #ff6b6b);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 15px;
+            font-weight: 400;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        /* Зона загрузки */
+        .upload-zone {
+            margin-bottom: 25px;
+        }
+
+        .upload-area {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 24px;
+            padding: 50px 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-area::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .upload-area:hover::before {
+            left: 100%;
+        }
+
+        .upload-area:hover {
+            border-color: rgba(233, 69, 96, 0.6);
+            background: rgba(255, 255, 255, 0.08);
+            transform: scale(1.01);
+        }
+
+        .upload-area.dragover {
+            border-color: #e94560;
+            background: rgba(233, 69, 96, 0.1);
+        }
+
+        .upload-icon {
+            font-size: 64px;
+            margin-bottom: 15px;
+            opacity: 0.8;
+        }
+
+        .upload-text {
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .upload-hint {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 14px;
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        /* Превью изображения */
+        .preview-container {
+            margin-bottom: 25px;
+            display: none;
+        }
+
+        .preview-image {
+            width: 100%;
+            max-height: 350px;
+            object-fit: contain;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        /* Загрузчик */
+        .loader-container {
+            display: none;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .loader {
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top: 3px solid #e94560;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loader-text {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 14px;
+        }
+
+        /* Результаты */
+        .results-container {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .results-title {
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .prediction-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-bottom: 25px;
+        }
+
+        .prediction-item {
+            animation: slideIn 0.4s ease backwards;
+        }
+
+        .prediction-item:nth-child(1) { animation-delay: 0.05s; }
+        .prediction-item:nth-child(2) { animation-delay: 0.1s; }
+        .prediction-item:nth-child(3) { animation-delay: 0.15s; }
+        .prediction-item:nth-child(4) { animation-delay: 0.2s; }
+        .prediction-item:nth-child(5) { animation-delay: 0.25s; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .prediction-header {
+            display: flex;
+            justify-content: space-between;
+            color: white;
+            margin-bottom: 8px;
+        }
+
+        .prediction-label {
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .top-badge {
+            background: linear-gradient(135deg, #e94560, #ff8c00);
+            color: white;
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .prediction-percent {
+            font-weight: 600;
+            color: #e94560;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+            width: 0%;
+        }
+
+        .fill-color-1 { background: linear-gradient(90deg, #e94560, #ff6b6b); }
+        .fill-color-2 { background: linear-gradient(90deg, #ff8c00, #ffa500); }
+        .fill-color-3 { background: linear-gradient(90deg, #6a11cb, #8e54e9); }
+        .fill-color-4 { background: linear-gradient(90deg, #00b4db, #0083b0); }
+        .fill-color-5 { background: linear-gradient(90deg, #11998e, #38ef7d); }
+
+        /* Кнопка сброса */
+        .reset-btn {
+            width: 100%;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .reset-btn:hover {
+            background: rgba(233, 69, 96, 0.2);
+            border-color: rgba(233, 69, 96, 0.5);
+        }
+
+        /* Сообщение об ошибке */
+        .error-message {
+            background: rgba(233, 69, 96, 0.15);
+            border: 1px solid rgba(233, 69, 96, 0.3);
+            border-radius: 16px;
+            padding: 16px;
+            color: #ff8a8a;
+            text-align: center;
+            font-size: 14px;
+            display: none;
+            margin-top: 15px;
+        }
+
+        /* Статус модели */
+        .model-status {
+            text-align: center;
+            margin-top: 20px;
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #38ef7d;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        @media (max-width: 600px) {
+            .glass-card {
+                padding: 25px;
+            }
+            h1 {
+                font-size: 24px;
+            }
+            .upload-area {
+                padding: 35px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-decoration">
+        <span></span>
+        <span></span>
+        <span></span>
+    </div>
+
+    <div class="glass-card">
+        <div class="header">
+            <div class="logo">
+                <span class="logo-icon">🐾</span>
+                <h1>CatLens AI</h1>
+            </div>
+            <div class="subtitle">Распознавание пород кошек</div>
+        </div>
+
+        <div class="upload-zone">
+            <div class="upload-area" id="upload-area">
+                <div class="upload-icon">📸</div>
+                <div class="upload-text">Загрузите фотографию кошки</div>
+                <div class="upload-hint">Нажмите или перетащите файл</div>
+            </div>
+            <input type="file" id="file-input" accept="image/*,capture=camera">
+        </div>
+
+        <div class="preview-container" id="preview-container">
+            <img id="preview-img" class="preview-image" alt="Preview">
+        </div>
+
+        <div class="loader-container" id="loader-container">
+            <div class="loader"></div>
+            <div class="loader-text">Анализируем изображение...</div>
+        </div>
+
+        <div class="results-container" id="results-container">
+            <div class="results-title">
+                <span>🔍</span> Результаты анализа
+            </div>
+            <div class="prediction-list" id="prediction-list"></div>
+            <button class="reset-btn" id="reset-btn">
+                <span>🔄</span> Загрузить другое фото
+            </button>
+        </div>
+
+        <div class="error-message" id="error-message"></div>
+
+        <div class="model-status" id="model-status">
+            <span class="status-dot" id="status-dot" style="background: #ff8c00;"></span>
+            <span id="status-text">Загрузка нейросети...</span>
+        </div>
+    </div>
+
+    <!-- Библиотеки - загружаем правильные версии -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.11.0/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.5/dist/teachablemachine-image.min.js"></script>
+
+    <script>
+        // ================== МОДЕЛЬ ==================
+        // ⚠️ ЗАМЕНИ ЭТУ ССЫЛКУ НА СВОЮ!
+        const URL = "https://teachablemachine.withgoogle.com/models/-xSDI3Kql/";
+        
+        let model;
+        
+        // DOM элементы
+        const uploadArea = document.getElementById('upload-area');
+        const fileInput = document.getElementById('file-input');
+        const previewContainer = document.getElementById('preview-container');
+        const previewImg = document.getElementById('preview-img');
+        const loaderContainer = document.getElementById('loader-container');
+        const resultsContainer = document.getElementById('results-container');
+        const predictionList = document.getElementById('prediction-list');
+        const resetBtn = document.getElementById('reset-btn');
+        const errorMessage = document.getElementById('error-message');
+        const statusDot = document.getElementById('status-dot');
+        const statusText = document.getElementById('status-text');
+
+        const colors = ['fill-color-1', 'fill-color-2', 'fill-color-3', 'fill-color-4', 'fill-color-5'];
+
+        // ================== ИНИЦИАЛИЗАЦИЯ МОДЕЛИ ==================
+        async function initModel() {
+            try {
+                statusText.textContent = 'Загружаем модель...';
+                
+                const modelURL = URL + "model.json";
+                const metadataURL = URL + "metadata.json";
+                
+                console.log('Загрузка модели из:', modelURL);
+                
+                model = await tmImage.load(modelURL, metadataURL);
+                
+                const totalClasses = model.getTotalClasses();
+                
+                statusDot.style.background = '#38ef7d';
+                statusText.textContent = `✅ Нейросеть готова • ${totalClasses} пород`;
+                
+                console.log('✅ Модель загружена, классов:', totalClasses);
+            } catch (error) {
+                console.error('❌ Ошибка загрузки модели:', error);
+                statusDot.style.background = '#e94560';
+                statusText.textContent = '❌ Ошибка загрузки модели';
+                showError('Не удалось загрузить нейросеть. Проверьте ссылку или интернет.');
+            }
+        }
+
+        // Запускаем загрузку
+        initModel();
+
+        // ================== ОБРАБОТЧИКИ ЗАГРУЗКИ ==================
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                processFile(file);
+            } else {
+                showError('Пожалуйста, выберите изображение.');
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) processFile(file);
+        });
+
+        // ================== ОБРАБОТКА ФАЙЛА ==================
+        function processFile(file) {
+            hideError();
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImg.src = e.target.result;
+                
+                uploadArea.style.display = 'none';
+                previewContainer.style.display = 'block';
+                loaderContainer.style.display = 'block';
+                resultsContainer.style.display = 'none';
+                
+                previewImg.onload = () => {
+                    analyzeImage();
+                };
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // ================== АНАЛИЗ ИЗОБРАЖЕНИЯ ==================
+        async function analyzeImage() {
+            if (!model) {
+                showError('Нейросеть ещё не загрузилась. Подождите и попробуйте снова.');
+                resetUpload();
+                return;
+            }
+
+            try {
+                const predictions = await model.predict(previewImg);
+                const sorted = [...predictions].sort((a, b) => b.probability - a.probability);
+                
+                renderResults(sorted);
+                
+                loaderContainer.style.display = 'none';
+                resultsContainer.style.display = 'block';
+                
+            } catch (error) {
+                console.error('Ошибка анализа:', error);
+                showError('Не удалось проанализировать. Попробуйте другое фото.');
+                resetUpload();
+            }
+        }
+
+        // ================== ОТОБРАЖЕНИЕ РЕЗУЛЬТАТОВ ==================
+        function renderResults(predictions) {
+            let html = '';
+            
+            predictions.forEach((pred, index) => {
+                const percent = (pred.probability * 100).toFixed(1);
+                const isTop = index === 0;
+                const colorClass = colors[index % colors.length];
+                
+                html += `
+                    <div class="prediction-item">
+                        <div class="prediction-header">
+                            <span class="prediction-label">
+                                ${pred.className}
+                                ${isTop ? '<span class="top-badge">Основная версия</span>' : ''}
+                            </span>
+                            <span class="prediction-percent">${percent}%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill ${colorClass}" style="width: ${percent}%;"></div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            predictionList.innerHTML = html;
+        }
+
+        function resetUpload() {
+            uploadArea.style.display = 'block';
+            previewContainer.style.display = 'none';
+            loaderContainer.style.display = 'none';
+            resultsContainer.style.display = 'none';
+            fileInput.value = '';
+            previewImg.src = '';
+        }
+
+        resetBtn.addEventListener('click', resetUpload);
+
+        function showError(msg) {
+            errorMessage.textContent = msg;
+            errorMessage.style.display = 'block';
+        }
+
+        function hideError() {
+            errorMessage.style.display = 'none';
+        }
+    </script>
+</body>
+</html>
